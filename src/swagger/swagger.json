@@ -1,0 +1,617 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API REST PIX - Node Express TypeScript",
+    "version": "1.0.0",
+    "description": "API REST desenvolvida em Node.js, Express e TypeScript para testes de integração de API em aulas sobre testes. Inclui autenticação JWT e endpoints para gerenciamento de QRCode PIX.",
+    "contact": {
+      "name": "API Support",
+      "email": "support@example.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor de desenvolvimento"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Autenticação",
+      "description": "Endpoints de autenticação"
+    },
+    {
+      "name": "PIX QRCode",
+      "description": "Endpoints para gerenciamento de QRCode PIX"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token JWT obtido através do endpoint /auth/login"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Mensagem de erro"
+          },
+          "code": {
+            "type": "string",
+            "description": "Código do erro"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@admin.com",
+            "description": "Email do usuário"
+          },
+          "password": {
+            "type": "string",
+            "example": "admin",
+            "description": "Senha do usuário"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "description": "Token JWT para autenticação"
+          }
+        }
+      },
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Dados da resposta"
+          },
+          "error": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "João Silva",
+            "description": "Nome do cliente"
+          },
+          "cellphone": {
+            "type": "string",
+            "example": "11999999999",
+            "description": "Telefone celular do cliente"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "joao@example.com",
+            "description": "Email do cliente"
+          },
+          "taxId": {
+            "type": "string",
+            "example": "12345678900",
+            "description": "CPF/CNPJ do cliente"
+          }
+        }
+      },
+      "CreatePixQRCodeRequest": {
+        "type": "object",
+        "required": ["amount"],
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 4000,
+            "description": "Valor da cobrança em centavos",
+            "minimum": 1
+          },
+          "expiresIn": {
+            "type": "number",
+            "example": 3600,
+            "description": "Tempo de expiração da cobrança em segundos",
+            "default": 3600
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 140,
+            "example": "Pagamento PIX com AbacatePay",
+            "description": "Mensagem que aparecerá na hora do pagamento do PIX"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer",
+            "description": "Dados do cliente. Se informado, todos os campos são obrigatórios"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "pedidoId": "123"
+            },
+            "description": "Metadados opcionais para a cobrança"
+          }
+        }
+      },
+      "PixQRCode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "pix_charabc123456789",
+            "description": "ID único do QRCode PIX"
+          },
+          "amount": {
+            "type": "number",
+            "example": 4000,
+            "description": "Valor da cobrança em centavos"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "PAID", "EXPIRED"],
+            "example": "PENDING",
+            "description": "Status do pagamento"
+          },
+          "devMode": {
+            "type": "boolean",
+            "example": true,
+            "description": "Indica se está em modo de desenvolvimento"
+          },
+          "method": {
+            "type": "string",
+            "example": "PIX",
+            "description": "Método de pagamento"
+          },
+          "brCode": {
+            "type": "string",
+            "example": "00020126580014BR.GOV.BCB.PIX0136...",
+            "description": "Código PIX copia-e-cola"
+          },
+          "brCodeBase64": {
+            "type": "string",
+            "example": "MDAwMjAxMjY1ODAwMTRCUy5HT1YuQkNCLlBJWD...",
+            "description": "Código PIX em base64"
+          },
+          "platformFee": {
+            "type": "number",
+            "example": 80,
+            "description": "Taxa da plataforma em centavos (2% do valor)"
+          },
+          "description": {
+            "type": "string",
+            "example": "Pagamento PIX com AbacatePay",
+            "description": "Descrição do pagamento"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "pedidoId": "123"
+            },
+            "description": "Metadados da cobrança"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-12-06T18:56:15.538Z",
+            "description": "Data de criação"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-12-06T18:56:15.538Z",
+            "description": "Data de última atualização"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-12-06T18:56:15.538Z",
+            "description": "Data de expiração"
+          }
+        }
+      },
+      "SimulatePaymentRequest": {
+        "type": "object",
+        "properties": {
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Metadados opcionais para a requisição"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Realizar login e obter token JWT",
+        "tags": ["Autenticação"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "email": "admin@admin.com",
+                "password": "admin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LoginResponse"
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "token": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  },
+                  "error": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais inválidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pixQrCode/create": {
+      "post": {
+        "summary": "Criar QRCode PIX",
+        "description": "Permite que você crie um código copia-e-cola e um QRCode Pix para seu cliente fazer o pagamento.",
+        "tags": ["PIX QRCode"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePixQRCodeRequest"
+              },
+              "example": {
+                "amount": 4000,
+                "expiresIn": 3600,
+                "description": "Pagamento PIX com AbacatePay",
+                "customer": {
+                  "name": "João Silva",
+                  "cellphone": "11999999999",
+                  "email": "joao@example.com",
+                  "taxId": "12345678900"
+                },
+                "metadata": {
+                  "pedidoId": "123"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "QRCode Pix criado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PixQRCode"
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autorizado - Token inválido ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pixQrCode/simulate-payment": {
+      "post": {
+        "summary": "Simular Pagamento",
+        "description": "Simula o pagamento de um QRCode Pix criado no modo de desenvolvimento.",
+        "tags": ["PIX QRCode"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID do QRCode Pix",
+            "example": "pix_charabc123456789"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatePaymentRequest"
+              },
+              "example": {
+                "metadata": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pagamento realizado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PixQRCode"
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou QRCode já foi pago/expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autorizado - Token inválido ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "QRCode PIX não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pixQrCode/check": {
+      "get": {
+        "summary": "Checar Status",
+        "description": "Checar status do pagamento do QRCode Pix.",
+        "tags": ["PIX QRCode"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID do QRCode Pix",
+            "example": "pix_charabc123456789"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status retornado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PixQRCode"
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autorizado - Token inválido ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "QRCode PIX não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
