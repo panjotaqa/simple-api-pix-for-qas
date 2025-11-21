@@ -196,8 +196,37 @@ O banco de dados SQLite é criado automaticamente na primeira execução. O arqu
 
 ### Tabelas
 
-- **users**: Usuários do sistema (admin padrão: admin@admin.com / admin)
-- **pix_qrcodes**: QRCode PIX criados
+#### Tabela: `users`
+
+Usuários do sistema. O usuário admin padrão é criado automaticamente (admin@admin.com / admin).
+
+| Coluna | Tipo | Restrições | Descrição |
+|--------|------|------------|-----------|
+| `id` | TEXT | PRIMARY KEY | Identificador único do usuário |
+| `email` | TEXT | UNIQUE NOT NULL | Email do usuário (único) |
+| `password` | TEXT | NOT NULL | Senha criptografada (bcrypt) |
+| `role` | TEXT | NOT NULL DEFAULT 'user' | Papel do usuário (admin, user) |
+| `createdAt` | TEXT | NOT NULL | Data de criação (ISO 8601) |
+
+#### Tabela: `pix_qrcodes`
+
+QRCode PIX criados no sistema.
+
+| Coluna | Tipo | Restrições | Descrição |
+|--------|------|------------|-----------|
+| `id` | TEXT | PRIMARY KEY | Identificador único do QRCode |
+| `amount` | INTEGER | NOT NULL | Valor do pagamento em centavos |
+| `status` | TEXT | NOT NULL DEFAULT 'PENDING' | Status do pagamento (PENDING, PAID, EXPIRED) |
+| `devMode` | INTEGER | NOT NULL DEFAULT 1 | Modo de desenvolvimento (1 = true, 0 = false) |
+| `method` | TEXT | NOT NULL DEFAULT 'PIX' | Método de pagamento |
+| `brCode` | TEXT | NOT NULL | Código BR do PIX (string) |
+| `brCodeBase64` | TEXT | NOT NULL | Código BR do PIX em Base64 |
+| `platformFee` | INTEGER | NOT NULL | Taxa da plataforma em centavos (2% do valor) |
+| `description` | TEXT | NULL | Descrição do pagamento |
+| `metadata` | TEXT | NULL | Metadados adicionais (JSON string) |
+| `createdAt` | TEXT | NOT NULL | Data de criação (ISO 8601) |
+| `updatedAt` | TEXT | NOT NULL | Data da última atualização (ISO 8601) |
+| `expiresAt` | TEXT | NOT NULL | Data de expiração do QRCode (ISO 8601) |
 
 ## Desenvolvimento
 
